@@ -1,0 +1,38 @@
+.container { max-width:810px; margin-inline:auto; min-width:0; }
+.external { width:min(810px,92%); padding:34px 0 60px; }
+.back { font-size:13px; color:var(--muted); font-weight:500; display:inline-flex; align-items:center; gap:6px; margin-bottom:18px; overflow-wrap:anywhere; }
+.back:hover { color:var(--text) }
+.container h1, .confirmation h1 { font-size:clamp(26px,3vw,33px); font-weight:650; line-height:1.2; letter-spacing:-.04em; }
+.container > p { color:var(--muted); margin:9px 0 25px; }
+.form fieldset { display:grid; grid-template-columns: minmax(0,1fr); gap:20px; }
+.form section { display:grid; grid-template-columns: minmax(0,1fr); padding:clamp(18px,2.5vw,30px); gap:20px; background:var(--panel); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow) }
+.form h2 { font-size:18px; font-weight:620; letter-spacing:-.03em; }
+.fields, .options { display:grid; gap:18px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.wide { grid-column: 1/-1; }
+.wide > p { margin-bottom:8px; font-size:13px; font-weight:550; }
+.sizes { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:8px; }
+.sizes input, .sizes select, .form input[type=date] { min-width:0; width:100% }
+.options label { display:flex; align-items:center; justify-content:center; gap:9px; padding:14px 10px; text-align:center; cursor:pointer; background:var(--panel); border-radius:10px; border:1px solid var(--border); font-size:14px; font-weight:560; position:relative; }
+.options label:has(input:checked) { border-color:var(--brand,var(--primary)); background:var(--tint,var(--soft)); color:var(--brandText,var(--primary)); }
+.options label:has(input:focus-visible) { outline:2px solid currentColor; outline-offset:3px; }
+.options input { position:absolute; opacity:0; width:0; height:0; }
+.form [role=alert] { font-size:13px; color:var(--danger); }
+.end { display:flex; justify-content:flex-end; gap:10px; }
+.end button { min-height:42px; }
+.confirmation { width:min(92%,500px); text-align:center; background:var(--panel); border:1px solid var(--border); box-shadow:var(--shadow); border-radius:18px; margin:clamp(50px,12vh,140px) auto; padding:clamp(24px,4vw,44px); display:flex; flex-direction:column; align-items:center; gap:20px; }
+.confirmation > svg { color:var(--success); }
+.confirmation strong { font-weight:600; font-size:16px; padding:7px 14px; background:var(--tint); border-radius:7px; }
+.confirmation p, .confirmation small { color:var(--muted); line-height:1.6; overflow-wrap:anywhere; max-width:100%; }
+.confirmation b { font-weight:550; color:var(--text); }
+.confirmation small, .confirmation div { display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center; }
+@media (max-width:620px) {
+  .fields, .options { grid-template-columns:minmax(0,1fr); gap:15px; }
+  .options { gap:9px; }
+  .options label { justify-content:flex-start; padding-left:16px; }
+  .form section { gap:16px; }
+  .form :is(input:not([type=radio]), select, textarea) { font-size:16px; }
+  .external { padding:24px 0 38px; }
+  .end > * { min-height:44px; }
+  .confirmation div { width:100%; }
+  .confirmation div > * { width:100%; min-height:44px; }
+}

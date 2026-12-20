@@ -1,0 +1,252 @@
+.shell {
+  --side: 238px;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  min-height: 100svh;
+}
+.shell-main {
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 13px 15px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow: auto;
+  scrollbar-width: thin;
+  z-index: 10;
+}
+.side-head {
+  height: 31px;
+  padding-inline: 8px;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.side .brand {
+  font-size: 18px;
+}
+.studio {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.studio > div {
+  min-width: 0;
+  flex: 1;
+}
+.studio strong,
+.studio small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.studio small {
+  font-size: 11px;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.studio img {
+  width: 29px;
+  height: 29px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.side nav a,
+.side-end a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 8px;
+  min-height: 36px;
+  margin-block: 2px;
+  padding: 8px 11px;
+  font-weight: 550;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text) 68%, var(--muted));
+}
+.side nav a svg,
+.side-end a svg {
+  color: var(--muted);
+  stroke-width: 1.75;
+}
+.side nav a:hover,
+.side-end a:hover {
+  background: var(--bg);
+}
+.side nav a[aria-current],
+.side nav a[aria-current] svg {
+  color: var(--primary);
+  background: var(--soft);
+  font-weight: 650;
+}
+.side hr {
+  margin: 11px 6px;
+}
+.side-end {
+  margin-top: auto;
+}
+.app-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  height: 66px;
+  padding: 0 clamp(16px, 2.1vw, 36px);
+  font-size: 13px;
+}
+.app-header .btn.ghost {
+  color: var(--muted);
+  padding: 6px;
+}
+.bell {
+  position: relative;
+}
+.bell i {
+  position: absolute;
+  right: 4px;
+  top: 7px;
+  background: var(--primary);
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--panel);
+  border-radius: 100%;
+}
+.avatar {
+  background: var(--soft);
+  color: var(--primary);
+  height: 33px;
+  width: 33px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 12px;
+}
+.dismiss,
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+}
+.veil {
+  background: #10132966;
+}
+.profile-menu {
+  position: absolute;
+  right: 24px;
+  top: 56px;
+  display: grid;
+  gap: 6px;
+  z-index: 9;
+  box-shadow: 0 10px 40px #19214b1c;
+}
+.profile-menu .btn {
+  justify-content: start;
+}
+.work {
+  max-width: 1570px;
+  padding: clamp(20px, 2.4vw, 38px);
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.global-search {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--muted);
+  padding: 0 10px;
+  width: clamp(160px, 17vw, 290px);
+}
+.global-search input {
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  padding: 7px 8px;
+}
+.mobile {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .shell.compact {
+    --side: 72px;
+  }
+  .compact .side span,
+  .compact .studio > div,
+  .compact .studio > svg:last-child {
+    display: none;
+  }
+  .compact .studio,
+  .compact .side nav a,
+  .compact .side-end a {
+    justify-content: center;
+  }
+}
+@media (max-width: 999px) {
+  .shell {
+    display: block;
+  }
+  .desktop {
+    display: none;
+  }
+  .mobile {
+    display: inline-flex;
+  }
+  .side {
+    position: fixed;
+    left: 0;
+    width: min(285px, 86vw);
+    transform: translateX(-101%);
+    transition: transform 0.2s;
+  }
+  .shell.open .side {
+    transform: translateX(0);
+  }
+  .side nav a,
+  .side-end a {
+    min-height: 42px;
+  }
+  .app-header {
+    gap: 5px;
+    height: 59px;
+  }
+  .work {
+    padding: 20px 16px;
+  }
+}
+@media (max-width: 720px) {
+  .global-search,
+  .quick span {
+    display: none;
+  }
+  .app-header {
+    padding-inline: 10px;
+  }
+  .crumb {
+    max-width: 28vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .work {
+    padding: 18px 12px;
+  }
+}
+
+.studio strong {
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
