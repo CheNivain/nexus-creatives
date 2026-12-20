@@ -1,5 +1,7 @@
 # Database guide
 
+> This is reference documentation for the PostgreSQL edition. The active hosted pilot uses [Cloudflare and Netlify](cloudflare.md).
+
 The schema targets PostgreSQL with `gen_random_uuid()`, JSONB and security-invoker views. The development launcher uses PostgreSQL 17. The [migration files](../supabase/migrations) define the exact columns, defaults, indexes, checks and triggers.
 
 ## Migration process

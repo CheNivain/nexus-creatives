@@ -1,5 +1,7 @@
 # Technical architecture
 
+> This is reference documentation for the PostgreSQL edition. The active hosted pilot uses [Cloudflare and Netlify](cloudflare.md).
+
 Nexus Creatives uses one Next.js App Router application, one PostgreSQL database and a private file store. Business IDs partition operational rows. A tenant can change a portal name without moving historical data.
 
 ## Request path

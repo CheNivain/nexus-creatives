@@ -1,5 +1,7 @@
 # Configuring Supabase for a staging environment
 
+> This is reference documentation for the PostgreSQL edition. The active hosted pilot uses [Cloudflare and Netlify](cloudflare.md).
+
 The local demo needs no Supabase account. The steps below are for a future hosted test with a separate Supabase project and a known HTTPS application address. They do not deploy the application. Use synthetic data until the [pilot checks](pilot.md) pass.
 
 ## 1. Prepare the project

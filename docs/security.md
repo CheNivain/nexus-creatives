@@ -1,5 +1,7 @@
 # Security and access control
 
+> This is reference documentation for the PostgreSQL edition. The active hosted pilot uses [Cloudflare and Netlify](cloudflare.md).
+
 The public portal is an intake page. Treat every review URL, signed download URL, invitation and password reset link as confidential. Use separate customer and staff email addresses when demonstrating consent.
 
 ## Role and permission matrix

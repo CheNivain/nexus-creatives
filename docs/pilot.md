@@ -1,5 +1,7 @@
 # Pilot planning and future Netlify deployment
 
+> This is reference documentation for the PostgreSQL edition. The active hosted pilot uses [Cloudflare and Netlify](cloudflare.md).
+
 This is an operational plan. No hosting purchase, application deployment or domain change is required for the [local demo](../README.md).
 
 ## Starting capacity
