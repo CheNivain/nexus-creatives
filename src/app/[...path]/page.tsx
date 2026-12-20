@@ -1,3 +1,5 @@
+import { pilotPage } from "@/pilot/auth";
+import { pilot } from "@/pilot/store";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { current } from "@/server/auth";
@@ -70,12 +72,19 @@ export default async function Page({
     top === "forgot" ||
     top === "reset"
   )
-    return <Account mode={top} local={local} params={query} />;
+    return (
+      <Account
+        mode={pilot && top === "forgot" ? "reset" : top}
+        local={local}
+        params={query}
+      />
+    );
   if (top === "p" && key)
     return id === "new" ? <NewRequest slug={key} /> : <Portal slug={key} />;
   if (top === "track" && key) return <Track token={key} />;
   if (!["app", "invite", "onboarding"].includes(top)) notFound();
-  const session = await current();
+  const hosted = pilot ? await pilotPage() : null;
+  const session = pilot ? hosted?.session : await current();
   if (!session)
     redirect(
       top === "invite"
@@ -111,7 +120,7 @@ export default async function Page({
           designer: "",
           owner: "",
         }[role];
-  const nav = await navigation(session);
+  const nav = hosted?.nav ?? (await navigation(session));
   function content() {
     if (!session) return;
     if (section === "profile" || section === "notifications") return null;

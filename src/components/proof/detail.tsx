@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { pilot } from './pilot'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Calendar, Check, ChevronRight, CircleCheck, Clock, Eye, FileCheck2, LockKeyhole, MessageCircle, Palette } from 'lucide-react'
 import { FinancialDocuments } from '@/components/finance/documents'
@@ -33,7 +34,7 @@ function Tracking({ controls }: { controls: Controls }) {
     </section>
     <section className={styles.card}>
       <h2 className={styles.withIcon}><LockKeyhole size={18} />Private order details</h2>
-      <p>Open the review link sent to your email to see files, leave feedback or approve artwork. This tracking page only shows progress.</p>
+      <p>{pilot ? 'Open the private link you saved after submitting the request to review your artwork.' : 'Open the review link sent to your email to see files, leave feedback or approve artwork. This tracking page only shows progress.'}</p>
       <SendLink controls={controls} />
     </section>
   </div>
@@ -43,7 +44,8 @@ function Studio({ controls }: { controls: Controls }) {
   const { request, customer, designer_name, role } = controls.data
   if (!customer || !['owner','designer','production'].includes(role)) return null
   const whatsappMessage = 'Hello ' + customer.name + ', regarding ' + request.reference + ' (' + request.title +
-    '), please check the private review link in your email. Our customer portal is ' +
+    (pilot ? '), please check your order page or the private link you saved after submitting your request. Keep your approval PIN private. Our portal is ' :
+      '), please check the private review link in your email. Our customer portal is ') +
     window.location.origin + '/p/' + controls.data.business.slug
   return <section className={styles.card}>
     <h2>Customer</h2>
@@ -101,6 +103,7 @@ function Job({ controls }: { controls: Controls }) {
       </div>
       <StatusTag status={request.status} />
     </div>
+    {pilot && role === 'guest' && <p className="muted">Bookmark this private page. Access expires 7 days after submission.</p>}
     {controls.error && <div role="alert" className={styles.warning}>{controls.error}</div>}
     {notice && <div className={styles.warning}>
       <strong>{revision ? 'Changes requested' : 'More information needed'}</strong>
@@ -141,7 +144,7 @@ function Job({ controls }: { controls: Controls }) {
           <Studio controls={controls} />
           {!selected && customer && <section className={styles.card}>
             <h2 className={styles.withIcon}><Clock size={17} />Artwork</h2>
-            <p>{request.status === 'cancelled' ? 'This request was cancelled.' : 'We’ll email you when the first proof is ready to review.'}</p>
+            <p>{request.status === 'cancelled' ? 'This request was cancelled.' : pilot ? 'Check this page for the first artwork proof.' : 'We’ll email you when the first proof is ready to review.'}</p>
           </section>}
           {(customer || role === 'owner') && <FinancialDocuments requestId={request.id} token={controls.token} />}
         </aside>

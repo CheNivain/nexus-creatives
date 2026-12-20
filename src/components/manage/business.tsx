@@ -131,8 +131,9 @@ export function BusinessForm({session, onboarding = false}: {session: Session; o
             {field("address", "Business address","Street, city and postcode")}
             {field("hours", "Operating hours","Mon–Fri, 9 am to 6 pm")}
           </div>
+          {process.env.NEXT_PUBLIC_PILOT === "1" ? <small>Staff receive updates in their notification centre.</small> :
           <label className={css.check}><input type="checkbox" checked={emailEnabled}
-            onChange={e => setEmailEnabled(e.target.checked)}/>Email staff about request updates</label>
+            onChange={e => setEmailEnabled(e.target.checked)}/>Email staff about request updates</label>}
         </section>
         <Notice error>{message}</Notice>
         <div className={css.actions}>

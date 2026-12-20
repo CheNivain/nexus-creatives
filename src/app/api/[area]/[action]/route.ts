@@ -1,3 +1,5 @@
+import { pilot } from "@/pilot/store";
+import { pilotApi } from "@/pilot/api";
 import { after } from "next/server";
 import { z } from "zod";
 import {
@@ -91,9 +93,24 @@ export async function POST(req: Request, route: Route) {
     )
       fail("Invalid origin.", 403);
     const ip =
+      req.headers.get("x-nf-client-connection-ip") ||
       req.headers.get("x-real-ip") ||
       req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
       "local";
+    if (pilot) {
+      if (Number(req.headers.get("content-length")) > 3300000)
+        fail("Choose files under 3 MB combined.", 413);
+      const result = await pilotApi(
+        area,
+        action,
+        origin,
+        ip,
+        await req.formData(),
+      );
+      return result instanceof Response
+        ? result
+        : Response.json(result, { headers: { "Cache-Control": "no-store" } });
+    }
     if (Number(req.headers.get("content-length")) > 80 * 1024 * 1024)
       fail("Limit uploads to 80 MB per submission.", 413);
     if (

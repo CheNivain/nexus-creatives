@@ -38,7 +38,7 @@ export async function assignDesigner(owner: Page, id: string) {
   await expect(owner.getByText("Coffee tasting labels").first()).toBeVisible();
   await owner.goto("/app/requests/" + id);
   await owner
-    .getByLabel("Designer", { exact: true })
+    .getByRole("combobox", { name: "Designer", exact: true })
     .selectOption({ label: "Nimali Fernando" });
   const assign = owner.waitForResponse("**/api/workflow/assign");
   await owner.getByRole("button", { name: "Assign designer" }).click();

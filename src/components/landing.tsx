@@ -77,7 +77,7 @@ const steps = [
 const faqs = [
   [
     "Do customers need an account?",
-    "No. Customers can submit requests from a browser and review proofs through a private link sent to their email. An account lets them see their order history.",
+    "No. Customers can submit requests from a browser and review proofs through a private tracking link. An account lets them see their order history.",
   ],
   [
     "Can we keep using WhatsApp?",
@@ -344,8 +344,7 @@ export function Landing({
                     <br />
                     {p.request_limit.toLocaleString("en-US")} requests per month
                     <br />
-                    {Math.round(p.storage_limit / 1073741824)} GB private
-                    storage
+                    {process.env.NEXT_PUBLIC_PILOT==="1" ? "Pilot uploads up to 3 MB" : Math.round(p.storage_limit/1073741824)+" GB private storage"}
                   </p>
                   <Button asChild variant="outline">
                     <Link href="/register">

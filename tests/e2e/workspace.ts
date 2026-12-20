@@ -81,11 +81,12 @@ export async function addStaff(
   const path = await mailLink(member, email, "/invite?");
   const token = new URL(path, member.url()).searchParams.get("token")!;
   await denied(await post(owner, "manage/accept", { token }), 403);
-  await signUp(
-    member,
-    role === "designer" ? "Nimali Fernando" : "Sahan Perera",
+  const registration = await post(member, "auth/register", {
+    name: role === "designer" ? "Nimali Fernando" : "Sahan Perera",
     email,
-  );
+    password: "Staff!" + randomUUID(),
+  });
+  expect(registration.ok()).toBeTruthy();
   await member.goto(path);
   await member.getByRole("button", { name: "Accept invitation" }).click();
   await expect(member).toHaveURL(/\/app/);

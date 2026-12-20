@@ -100,10 +100,17 @@ export async function serveFile(req: Request, id: string) {
     !timingSafeEqual(Buffer.from(sig), Buffer.from(sign(id, expires)))
   )
     fail("File link expired or invalid.", 403);
-  const [row] = await db`select * from files where id=${id}`;
+  const hosted =
+    process.env.NEXT_PUBLIC_PILOT === "1"
+      ? await import("@/pilot/store")
+      : null;
+  const [row] = hosted
+    ? (await hosted.loadState()).state.files.filter((f) => f.id === id)
+    : await db`select * from files where id=${id}`;
   if (!row) fail("File unavailable.", 404);
   let bytes: Buffer;
-  if (local) bytes = await readFile(path(id));
+  if (hosted) bytes = await hosted.loadBytes(id);
+  else if (local) bytes = await readFile(path(id));
   else if (process.env.STORAGE_PROVIDER === "r2")
     bytes = Buffer.from(await (await r2(row.business_id, id)).arrayBuffer());
   else {

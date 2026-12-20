@@ -22,6 +22,10 @@ export async function approvalPDF(sql: DB, access: Access, approvalId: string) {
     join files f on f.id=a.file_id
     where a.business_id=${request.business_id} and a.request_id=${request.id} and a.id=${approvalId}`;
   if (!record || (role === "production" && !record.current)) fail("Approval unavailable.", 404);
+  return renderApproval(request, record);
+}
+
+export async function renderApproval(request: Access["request"], record: RecordData) {
   const pdf = await PDFDocument.create();
   const normal = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);

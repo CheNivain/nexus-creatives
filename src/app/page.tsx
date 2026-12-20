@@ -1,3 +1,5 @@
+import { pilot, initialState } from "@/pilot/store";
+import { cookies } from "next/headers";
 import { unstable_cache } from "next/cache";
 import { db, local } from "@/server/core";
 import { current } from "@/server/auth";
@@ -16,6 +18,17 @@ const pricing = unstable_cache(
   { revalidate: 300 },
 );
 export default async function Home() {
+  if (pilot) {
+    const config = initialState();
+    return (
+      <Landing
+        plans={config.plans}
+        trial={config.config.trial_days}
+        local={false}
+        signedIn={(await cookies()).has("nc-session")}
+      />
+    );
+  }
   const [session, offer] = await Promise.all([current(), pricing()]);
   return (
     <Landing

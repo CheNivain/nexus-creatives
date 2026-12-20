@@ -96,8 +96,8 @@ export function PlatformSettings({config, reload}: {config: PlatformData["config
         <small>Applies to new trials.</small>
       </label>
       <label className="field">Maximum file size (MB)
-        <input name="max_file_mb" type="number" required min="1" max="25" defaultValue={config.max_file_mb}/>
-        <small>Up to 25 MB per file.</small>
+        <input name="max_file_mb" type="number" required min="1" max={process.env.NEXT_PUBLIC_PILOT === "1" ? 3 : 25} defaultValue={config.max_file_mb}/>
+        <small>{process.env.NEXT_PUBLIC_PILOT === "1" ? "Up to 3 MB in total per submission." : "Up to 25 MB per file."}</small>
       </label>
     </div>
     <label className={css.check}><input type="checkbox" name="auto_approve" defaultChecked={config.auto_approve}/>

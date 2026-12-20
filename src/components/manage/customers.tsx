@@ -51,7 +51,7 @@ function CustomerDialog({contact, close, reload}: {contact?: Contact; close: () 
       <label className="field">Name<input name="name" required maxLength={120} defaultValue={contact?.name}/></label>
       <label className="field">Email address
         <input name="email" type="email" required readOnly={!!contact} defaultValue={contact?.email}/>
-        {contact && <small>The verified email address links this customer to their order history.</small>}
+        {contact && <small>The original email address stays on file with the order history.</small>}
       </label>
       <label className="field">Company<input name="company" maxLength={160} defaultValue={contact?.company}/></label>
       <label className="field">Mobile number<input name="phone" type="tel" maxLength={28} defaultValue={contact?.phone}/></label>

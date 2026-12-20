@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ApprovalPin, pilot, validPin } from './pilot'
 import { Check, CircleCheck, Download, FileCheck2, LockKeyhole, MessageCircleMore, PackageCheck, Printer, Send, Truck, UploadCloud } from 'lucide-react'
 import { APPROVAL_STATEMENT, type ArtworkVersion, type Status } from '@/lib/workflow'
 import { Upload } from '@/components/ui/upload'
@@ -11,11 +12,13 @@ export function ReviewActions({ controls, selected }: { controls: Controls; sele
   const [mode, setMode] = useState<'approve' | 'revise'>()
   const [feedback, setFeedback] = useState('')
   const [confirmed, setConfirmed] = useState(false)
-  const close = () => { setMode(undefined); setConfirmed(false) }
+  const [pin, setPin] = useState('')
+  const needsPin = pilot && controls.data.role === 'guest'
+  const close = () => { setMode(undefined); setConfirmed(false); setPin('') }
   const approving = mode === 'approve'
   async function submit() {
-    if (!mode) return
-    const payload = approving ? { statement: APPROVAL_STATEMENT } : { message: feedback.trim() }
+    if (!mode || (approving && needsPin && !validPin(pin))) return
+    const payload = approving ? { statement: APPROVAL_STATEMENT, ...(needsPin && { pin }) } : { message: feedback.trim() }
     if (await controls.run(mode, { version_id: selected.id, ...payload },
       approving ? 'Artwork approved for production' : 'Changes requested')) close()
   }
@@ -29,13 +32,14 @@ export function ReviewActions({ controls, selected }: { controls: Controls; sele
       </button>
     </div>
     {mode && <Dialog heading={approving ? 'Approve for production' : 'Request changes'} close={close} controls={controls}>
-      <form onSubmit={event => { event.preventDefault(); void submit() }}>
+      <form method="post" onSubmit={event => { event.preventDefault(); void submit() }}>
         <div className={styles.fileBox}><FileCheck2 size={20} />
           <div><strong>Version {selected.number}</strong><small>{selected.file.name}</small></div>
         </div>
         {approving ? <>
           <PrintSummary specs={selected.specs} />
           <p>Review these details carefully. Your approval authorizes printing this exact file.</p>
+          {needsPin && <ApprovalPin value={pin} onChange={setPin} />}
           <label className={styles.confirm}>
             <input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
             {APPROVAL_STATEMENT}
@@ -44,7 +48,7 @@ export function ReviewActions({ controls, selected }: { controls: Controls; sele
           <textarea value={feedback} onChange={event => setFeedback(event.target.value)}
             required maxLength={2000} rows={5} placeholder="Describe the changes you’d like the designer to make." />
         </label>}
-        <Finish controls={controls} close={close} disabled={approving ? !confirmed : !feedback.trim()}
+        <Finish controls={controls} close={close} disabled={approving ? !confirmed || (needsPin && !validPin(pin)) : !feedback.trim()}
           label={approving ? 'Confirm approval' : 'Send feedback'} />
       </form>
     </Dialog>}
@@ -71,8 +75,8 @@ export function UploadArtwork({ controls }: { controls: Controls }) {
       <UploadCloud size={17} />Upload artwork
     </button>
     {open && <Dialog heading={'Upload version ' + number} controls={controls} close={close}>
-      <form onSubmit={event => { event.preventDefault(); void submit() }}>
-        <p>The customer will receive an email inviting them to review this file.</p>
+      <form method="post" onSubmit={event => { event.preventDefault(); void submit() }}>
+        <p>{pilot ? 'The customer can review this proof on their order page. Let them know it’s ready.' : 'The customer will receive an email inviting them to review this file.'}</p>
         <Upload files={files} onChange={setFiles} multiple={false} />
         <label className="field">Designer message
           <textarea value={message} onChange={event => setMessage(event.target.value)} rows={3} maxLength={2000}
@@ -111,6 +115,7 @@ export function Production({ controls }: { controls: Controls }) {
 
 export function SendLink({ controls }: { controls: Controls }) {
   const [sent, setSent] = useState(false)
+  if (pilot) return null
   return <button className="btn" disabled={sent || controls.busy} onClick={async () => {
     if (await controls.run('wake', {}, 'Review link emailed to customer')) setSent(true)
   }}>

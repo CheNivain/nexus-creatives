@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CloudUpload, FileText, X } from "lucide-react";
 import { toast } from "@/lib/api";
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
 function Thumb({ file }: { file: File }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
@@ -37,6 +38,12 @@ export function Upload({
   function pick(list: FileList | null) {
     if (!list?.length) return;
     const selected = Array.from(list);
+    const next = multiple ? [...files, ...selected] : selected.slice(0, 1);
+    if (
+      pilot &&
+      next.reduce((total, file) => total + file.size, 0) > 3 * 1048576
+    )
+      return toast("Choose files totalling 3 MB or less.", "error");
     if (
       selected.some(
         (f) =>
@@ -52,8 +59,8 @@ export function Upload({
           f.size > 25 * 1048576,
       )
     )
-      return toast("Check the file type and size (up to 25 MB).", "error");
-    onChange(multiple ? [...files, ...selected] : selected.slice(0, 1));
+      return toast("Check the file type and size.", "error");
+    onChange(next);
   }
   return (
     <div className="stack">
@@ -90,7 +97,7 @@ export function Upload({
         </span>
         <small>
           {accept.includes("pdf") || accept.includes("PDF") ? "PDF, " : ""}JPG,
-          PNG or WebP
+          PNG or WebP{pilot && " · 3 MB total"}
         </small>
       </button>
       {files.map((file, i) => (
