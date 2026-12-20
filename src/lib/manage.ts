@@ -142,6 +142,10 @@ export type Usage = {
   seats: number;
   requests: number;
   bytes: number;
+  uploads_30d: number;
+  volume_30d: number;
+  average_file: number;
+  orders_30d: number;
 };
 
 export const planInput = z.object({

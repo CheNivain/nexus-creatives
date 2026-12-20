@@ -7,7 +7,7 @@
 .brand {grid-template-columns:1.4fr 1fr}
 .brand img {border-radius:12px;object-fit:contain}
 .color,.slug,.check,.trial {display:flex;align-items:center;gap:10px;min-width:0}
-.slug > span {font-weight:500;color:var(--muted)}
+.slug > span {font-weight:500;color:var(--muted);white-space:nowrap;flex:none}
 .color input[type=color] {width:56px;padding:3px;cursor:pointer;flex-shrink:0}
 .check {font-size:14px;line-height:1.45;font-weight:500}
 .check input {width:16px;height:16px;padding:0;min-height:0;accent-color:var(--primary)}

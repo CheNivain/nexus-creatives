@@ -1,3 +1,4 @@
+import { r2 } from "./r2";
 import {
   createHmac,
   randomUUID,
@@ -74,6 +75,8 @@ export async function saveFile(sql: DB, businessId: string, file: File) {
   };
   await sql`insert into files ${sql(row)}`;
   if (local) await writeFile(path(row.id), bytes, { flag: "wx", mode: 0o600 });
+  else if (process.env.STORAGE_PROVIDER === "r2")
+    await r2(businessId, row.id, { bytes, mime: row.mime });
   else {
     const { error } = await supabase(true)
       .storage.from("artwork")
@@ -101,6 +104,8 @@ export async function serveFile(req: Request, id: string) {
   if (!row) fail("File unavailable.", 404);
   let bytes: Buffer;
   if (local) bytes = await readFile(path(id));
+  else if (process.env.STORAGE_PROVIDER === "r2")
+    bytes = Buffer.from(await (await r2(row.business_id, id)).arrayBuffer());
   else {
     const { data } = await supabase(true)
       .storage.from("artwork")

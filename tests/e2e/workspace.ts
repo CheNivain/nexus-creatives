@@ -28,7 +28,7 @@ export async function brandWorkspace(owner: Page, slug: string) {
   await owner.goto("/app/settings");
   await expect(owner.locator('[name="slug"]')).toHaveValue(slug);
   await owner
-    .locator('[name="description"]')
+    .getByLabel("Business description")
     .fill("Independent colour printing in Galle.");
   await owner.locator('[name="color"]').fill("#2149c0");
   await owner.getByRole("button", { name: "Save changes" }).click();

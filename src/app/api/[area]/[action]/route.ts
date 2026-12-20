@@ -6,11 +6,10 @@ import {
   local,
   fail,
   limit,
-  requireActive,
   type Context,
 } from "@/server/core";
 import { current, authenticate, switchTo } from "@/server/auth";
-import { serveFile, getFile } from "@/server/files";
+import { serveFile, fileInfo } from "@/server/files";
 import { manage } from "@/server/manage";
 import { finance } from "@/server/finance";
 import { workflow } from "@/server/workflow";
@@ -66,12 +65,10 @@ async function dispatch(
   if (area === "auth") return authenticate(ctx, action, form);
   if (area === "public" && action === "business") {
     const [row] =
-      await db`select id,name,slug,description,address,phone,whatsapp,email,website,color,logo_id,services,hours from businesses where slug=${String(form.get("slug"))}`;
+      await db`select b.id,b.name,b.slug,b.description,b.address,b.phone,b.whatsapp,b.email,b.website,b.color,b.logo_id,b.services,b.hours,to_jsonb(f) as logo from businesses b left join files f on f.id=b.logo_id and f.business_id=b.id where (b.status='active' or (b.status='trial' and b.trial_ends_at>now())) and b.slug=${String(form.get("slug"))}`;
     if (!row) fail("Studio unavailable.", 404);
-    await requireActive(row.id);
-    row.logo_url = row.logo_id
-      ? (await getFile(db, row.id, row.logo_id)).url
-      : null;
+    row.logo_url = row.logo ? fileInfo(row.logo).url : null;
+    delete row.logo;
     return row;
   }
   if (area === "manage") return manage(ctx, action, form);
@@ -105,7 +102,7 @@ export async function POST(req: Request, route: Route) {
       )
     )
       await limit(ip + "/" + area + "/" + action, local ? 120 : 15);
-    const session = await current();
+    const session = area === "public" ? null : await current();
     const ctx = {
       origin,
       ip,
@@ -123,7 +120,24 @@ export async function POST(req: Request, route: Route) {
       "switchTo" in data
     )
       await switchTo(String(data.switchTo));
-    if (!local) after(deliver);
+    if (
+      !local &&
+      [
+        "accept",
+        "invite",
+        "issue",
+        "submit",
+        "transition",
+        "assign",
+        "wake",
+        "artwork",
+        "revise",
+        "approve",
+        "comment",
+        "specs",
+      ].includes(action)
+    )
+      after(deliver);
     return Response.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return error(e);

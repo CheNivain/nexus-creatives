@@ -4,7 +4,7 @@ import { db, local, enqueue, fail, token, hash, type Context } from "./core";
 import type { User, Session, Business, Role } from "@/lib/types";
 import { supabase } from "./supabase";
 import { matches, passwordHash } from "./password";
-import { getFile } from "./files";
+import { fileInfo } from "./files";
 const emailField = z.email().max(254);
 const passwordField = z
   .string()
@@ -25,25 +25,33 @@ export async function current(): Promise<Session | null> {
   const cookie = await cookies();
   const raw = cookie.get("nc-session")?.value;
   if (!raw) return null;
-  const [user] = await db<
-    User[]
-  >`select p.id,p.email,p.name,p.phone,p.platform_admin,p.disabled from sessions s join profiles p on p.id=s.user_id
-   where s.token_hash=${hash(raw)} and not p.disabled and s.expires_at>now()`;
-  if (!user) return null;
-  if (user.platform_admin) return { user, role: "platform", business: null };
   const selected = cookie.get("nc-workspace")?.value || "";
-  if (selected === "personal")
-    return { user, role: "customer", business: null };
   const [row] = await db<
-    (Business & { role: Role })[]
-  >`select b.*,m.role from members m join businesses b on b.id=m.business_id
-  where m.user_id=${user.id} order by (m.business_id::text=${selected}) desc, m.created_at limit 1`;
-  if (!row) return { user, role: "customer", business: null };
-  const { role, ...business } = row;
-  business.logo_url = business.logo_id
-    ? (await getFile(db, business.id, business.logo_id)).url
-    : null;
-  return JSON.parse(JSON.stringify({ user, role, business }));
+    {
+      user: User;
+      business: Business | null;
+      role: Role | null;
+      logo: Parameters<typeof fileInfo>[0] | null;
+    }[]
+  >`
+    select to_jsonb(p) as "user", to_jsonb(b) as business,m.role,to_jsonb(f) as logo
+    from sessions s join profiles p on p.id=s.user_id
+    left join lateral (
+      select mm.role,mm.business_id from members mm
+      where mm.user_id=p.id and ${selected} <> 'personal' and not p.platform_admin
+      order by (mm.business_id::text=${selected}) desc,mm.created_at limit 1
+    ) m on true
+    left join businesses b on m.business_id=b.id
+    left join files f on f.id=b.logo_id and f.business_id=b.id
+    where s.token_hash=${hash(raw)} and not p.disabled and s.expires_at>now()`;
+  if (!row) return null;
+  const { user, business, logo } = row;
+  if (business) business.logo_url = logo ? fileInfo(logo).url : null;
+  return {
+    user,
+    business,
+    role: user.platform_admin ? "platform" : (row.role ?? "customer"),
+  };
 }
 async function login(userId: string) {
   const secret = token();

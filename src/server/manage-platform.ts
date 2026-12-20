@@ -11,8 +11,15 @@ export async function usage(businessId: string | null) {
       (select count(*)::integer from members m where m.business_id=b.id) as seats,
       (select count(*)::integer from requests r where r.business_id=b.id
         and r.created_at >= date_trunc('month',now(),'Asia/Colombo')) as requests,
-      coalesce((select sum(size) from files where business_id=b.id),0)::float8 as bytes
-    from businesses b
+      f.bytes, f.uploads_30d, f.volume_30d, f.average_file,
+      (select count(*)::int from requests r where r.business_id=b.id and r.created_at>=now()-interval '30 days') as orders_30d
+    from businesses b cross join lateral (
+      select coalesce(sum(size),0)::float8 bytes,
+      count(*) filter(where created_at>=now()-interval '30 days')::int uploads_30d,
+      coalesce(sum(size) filter(where created_at>=now()-interval '30 days'),0)::float8 volume_30d,
+      coalesce(avg(size) filter(where created_at>=now()-interval '30 days'),0)::float8 average_file
+      from files where business_id=b.id
+    ) f
     where ${businessId === null ? db`true` : db`b.id=${businessId}`}
     order by b.created_at desc`;
 }
