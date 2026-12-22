@@ -37,6 +37,10 @@
 .modal::backdrop {background:rgb(14 19 37 / .44);backdrop-filter:blur(3px)}
 .modal>.head {margin-bottom:20px}
 .modal .actions {border-top:1px solid var(--border);padding-top:18px;margin-top:6px}
+.modal .linkCard {flex-direction:column;padding:16px;gap:12px;text-align:center}
+.modal .linkCard>div {width:100%}
+.modal .linkCard :is(h2,.buttons) {justify-content:center}
+.modal .linkCard .qr {width:min(176px,100%);height:auto}
 .error {color:var(--danger);font-weight:500;font-size:13px;overflow-wrap:anywhere}
 .notice {padding:12px 16px;background:var(--soft);color:var(--text);border-radius:10px;font-weight:500}
 .directory {padding:0;overflow:hidden}

@@ -29,6 +29,7 @@ import { Brand } from "./ui/brand";
 import { Button } from "./ui/button";
 import { api, toast } from "@/lib/api";
 import styles from "./landing.module.css";
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
 const nav = [
   ["Features", "features"],
   ["How it works", "how-it-works"],
@@ -66,7 +67,7 @@ const steps = [
   [
     UsersRound,
     "Review together",
-    "Assign a designer and send a proof. Your customer can zoom in, compare versions and ask for changes on any device.",
+    "Assign a designer and send a proof. Your customer can zoom in, compare versions and ask for changes.",
   ],
   [
     Printer,
@@ -77,7 +78,9 @@ const steps = [
 const faqs = [
   [
     "Do customers need an account?",
-    "No. Customers can submit requests from a browser and review proofs through a private tracking link. An account lets them see their order history.",
+    pilot
+      ? "No. Anyone with the unused link can claim the order and approve printing. Customers should keep the link private, open it on a trusted device and bookmark the order page. They can return in the same browser for up to seven days from submission."
+      : "No. Customers can submit requests from a browser and review proofs through a private tracking link.",
   ],
   [
     "Can we keep using WhatsApp?",
@@ -331,6 +334,7 @@ export function Landing({
           <div className={styles.wrap}>
             <span className="eyebrow">Pricing</span>
             <h2>Choose your studio plan.</h2>
+            {pilot && <p>Pilot prices are indicative. Your trial has no automatic billing.</p>}
             <div className={styles.thirds}>
               {plans.map((p) => (
                 <article className="panel" key={p.id}>
@@ -344,7 +348,9 @@ export function Landing({
                     <br />
                     {p.request_limit.toLocaleString("en-US")} requests per month
                     <br />
-                    {process.env.NEXT_PUBLIC_PILOT==="1" ? "Pilot uploads up to 3 MB" : Math.round(p.storage_limit/1073741824)+" GB private storage"}
+                    {pilot
+                      ? "Pilot uploads up to 3 MiB"
+                      : Math.round(p.storage_limit / 1073741824) + " GB private storage"}
                   </p>
                   <Button asChild variant="outline">
                     <Link href="/register">
@@ -374,7 +380,14 @@ export function Landing({
       </main>
       <footer className={styles.wrap}>
         <Brand />
-        <span>Create. Collaborate. Approve.</span>
+        {pilot ? (
+          <nav className="row gap-5" aria-label="Site policies">
+            <Link href="/privacy">Privacy policy</Link>
+            <Link href="/terms">Terms of use</Link>
+          </nav>
+        ) : (
+          <span>Create. Collaborate. Approve.</span>
+        )}
         <Link href="/login" className="row">
           <FileCheck2 size={16} />
           Sign in

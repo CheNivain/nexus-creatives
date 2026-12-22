@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ApprovalPin, pilot, validPin } from './pilot'
+import { pilot } from './pilot'
 import { Check, CircleCheck, Download, FileCheck2, LockKeyhole, MessageCircleMore, PackageCheck, Printer, Send, Truck, UploadCloud } from 'lucide-react'
 import { APPROVAL_STATEMENT, type ArtworkVersion, type Status } from '@/lib/workflow'
 import { Upload } from '@/components/ui/upload'
@@ -12,13 +12,11 @@ export function ReviewActions({ controls, selected }: { controls: Controls; sele
   const [mode, setMode] = useState<'approve' | 'revise'>()
   const [feedback, setFeedback] = useState('')
   const [confirmed, setConfirmed] = useState(false)
-  const [pin, setPin] = useState('')
-  const needsPin = pilot && controls.data.role === 'guest'
-  const close = () => { setMode(undefined); setConfirmed(false); setPin('') }
+  const close = () => { setMode(undefined); setConfirmed(false) }
   const approving = mode === 'approve'
   async function submit() {
-    if (!mode || (approving && needsPin && !validPin(pin))) return
-    const payload = approving ? { statement: APPROVAL_STATEMENT, ...(needsPin && { pin }) } : { message: feedback.trim() }
+    if (!mode) return
+    const payload = approving ? { statement: APPROVAL_STATEMENT } : { message: feedback.trim() }
     if (await controls.run(mode, { version_id: selected.id, ...payload },
       approving ? 'Artwork approved for production' : 'Changes requested')) close()
   }
@@ -39,16 +37,15 @@ export function ReviewActions({ controls, selected }: { controls: Controls; sele
         {approving ? <>
           <PrintSummary specs={selected.specs} />
           <p>Review these details carefully. Your approval authorizes printing this exact file.</p>
-          {needsPin && <ApprovalPin value={pin} onChange={setPin} />}
-          <label className={styles.confirm}>
+          {pilot ? <p className={styles.confirm}>{APPROVAL_STATEMENT}</p> : <label className={styles.confirm}>
             <input type="checkbox" required checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
             {APPROVAL_STATEMENT}
-          </label>
+          </label>}
         </> : <label className="field">Feedback
           <textarea value={feedback} onChange={event => setFeedback(event.target.value)}
             required maxLength={2000} rows={5} placeholder="Describe the changes you’d like the designer to make." />
         </label>}
-        <Finish controls={controls} close={close} disabled={approving ? !confirmed || (needsPin && !validPin(pin)) : !feedback.trim()}
+        <Finish controls={controls} close={close} disabled={approving ? !pilot && !confirmed : !feedback.trim()}
           label={approving ? 'Confirm approval' : 'Send feedback'} />
       </form>
     </Dialog>}

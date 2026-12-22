@@ -1,3 +1,5 @@
+import { setSession } from "./identity";
+import { guestSession, issueGuestSession } from "./guest";
 import { cookies } from "next/headers";
 import { fail, hash } from "@/server/core";
 import type { State, Context } from "./types";
@@ -11,7 +13,14 @@ import { finance, financialSummary } from "./finance";
 
 function workspace(s: State, ctx: Context, action: string, f: FormData) {
   const { user, businessId, role } = ctx;
-  if (!user || !role || role === "platform") fail("Sign in first.", 403);
+  if (
+    !user ||
+    !role ||
+    role === "platform" ||
+    !businessId ||
+    role === "customer"
+  )
+    fail("Sign in first.", 403);
   if (action === "read") {
     for (const n of s.notifications)
       if (
@@ -40,13 +49,7 @@ function workspace(s: State, ctx: Context, action: string, f: FormData) {
         (c) => c.business_id === r.business_id && c.id === r.customer_id,
       );
       if (!customer) return [];
-      if (role === "customer") {
-        if (
-          customer.user_id !== user.id ||
-          s.members.some((m) => m.user_id === user.id && m.business_id === b.id)
-        )
-          return [];
-      } else if (
+      if (
         r.business_id !== businessId ||
         (role === "designer" && r.designer_id !== user.id) ||
         (role === "production" && !isApproved(r, versions[0], approvals[0]))
@@ -104,6 +107,7 @@ export async function pilotApi(
   if (
     [
       "login",
+      "redeem",
       "register",
       "reset",
       "submit",
@@ -155,6 +159,16 @@ export async function pilotApi(
     };
   }
   const session = await sessionFor(s);
+  if (area === "manage" && (action === "create" || action === "accept")) {
+    const sid = hash((await cookies()).get("nc-session")?.value || "");
+    if (
+      !session ||
+      !s.sessions.some(
+        (r) => r.hash === sid && r.verified && r.user_id === session.user.id,
+      )
+    )
+      fail("Verify your email or use your sign-in provider to continue.", 403);
+  }
   const ctx: Context = {
     origin,
     ip,
@@ -162,6 +176,8 @@ export async function pilotApi(
     role: session?.role ?? null,
     businessId: session?.business?.id ?? null,
   };
+  if (area === "workflow" || area === "finance")
+    ctx.guestSession = await guestSession(form);
   const fn = ({ auth, manage, workflow, workspace, finance } as const)[
     area as "auth"
   ];
@@ -169,6 +185,18 @@ export async function pilotApi(
     fail("Unavailable.", 404);
   const result: unknown = await fn(s, ctx, action, form);
   await commit();
+  if (
+    area === "auth" &&
+    result &&
+    typeof result === "object" &&
+    "sessionKey" in result
+  ) {
+    const { sessionKey, ...safe } = result;
+    await setSession(String(sessionKey), origin.startsWith("https:"));
+    return safe;
+  }
+  if (area === "workflow" && action === "redeem")
+    return issueGuestSession(result, origin);
   if (
     area === "manage" &&
     result &&

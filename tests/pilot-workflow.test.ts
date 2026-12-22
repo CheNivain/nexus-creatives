@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { strict as assert } from "node:assert";
 import { readFile } from "node:fs/promises";
 import { workflow } from "../src/pilot/workflow";
+import { finance } from "../src/pilot/finance";
 import { manage } from "../src/pilot/manage";
 import { APPROVAL_STATEMENT } from "../src/lib/workflow";
 function form(obj: Record<string, string | number | File>) {
@@ -14,7 +15,7 @@ function form(obj: Record<string, string | number | File>) {
     f.set(k, v instanceof File ? v : String(v));
   return f;
 }
-test("Pilot enforces guest PIN, current proofs, exact production files and revocation", async () => {
+test("Pilot enforces one-time guest links, current proofs, exact production files and revocation", async () => {
   process.env.APP_SECRET = randomUUID();
   const created_at = new Date().toISOString();
   const state: State = initialState();
@@ -74,23 +75,123 @@ test("Pilot enforces guest PIN, current proofs, exact production files and revoc
     unit: "mm",
     fulfilment: "collection",
   };
+  const submission = {
+    business_id: bid,
+    name: "guest",
+    email: "guest@example.test",
+    title: "Labels",
+    mobile: "0712345678",
+    category: "Labels",
+    brief: "Design my labels.",
+    specs: JSON.stringify(specs),
+  };
+  await assert.rejects(
+    workflow(state, owner, "submit", form({ ...submission, staff: "true" })),
+  );
+  await assert.rejects(workflow(state, owner, "submit", form(submission)));
   const { id, token } = (await workflow(
     state,
     guest,
     "submit",
-    form({
-      business_id: bid,
-      name: "guest",
-      email: "guest@example.test",
-      title: "Labels",
-      mobile: "0712345678",
-      category: "Labels",
-      brief: "Design my labels.",
-      specs: JSON.stringify(specs),
-      pin: "908172",
-    }),
+    form(submission),
   )) as { token: string; id: string };
   const job = state.jobs[0];
+  const claim = (ctx: Context) =>
+    workflow(state, ctx, "redeem", form({ token })) as Promise<{
+      id: string;
+      secret: string;
+      expires: string;
+    }>;
+  await assert.rejects(workflow(state, guest, "detail", form({ token })));
+  await assert.rejects(workflow(state, guest, "detail", form({ token: id })));
+  await assert.rejects(claim(owner));
+  await assert.rejects(claim(designer));
+  const originalExpiry = job.expires;
+  job.expires = new Date(0).toISOString();
+  await assert.rejects(claim(guest));
+  job.expires = originalExpiry;
+  const issued = await claim(guest);
+  assert.equal(issued.id, id);
+  assert.equal(issued.expires, originalExpiry);
+  assert.equal(job.guestHash, null);
+  assert.notEqual(issued.secret, token);
+  assert.ok(!JSON.stringify(state).includes(issued.secret));
+  await assert.rejects(claim(guest));
+  await assert.rejects(workflow(state, guest, "detail", form({ token: id })));
+  await assert.rejects(
+    workflow(
+      state,
+      { ...guest, guestSession: token },
+      "detail",
+      form({ token: id }),
+    ),
+  );
+  guest.guestSession = issued.secret;
+  await assert.rejects(
+    workflow(
+      state,
+      { ...owner, guestSession: issued.secret },
+      "detail",
+      form({ token: id }),
+    ),
+  );
+  await assert.rejects(workflow(state, guest, "detail", form({ token })));
+  assert.deepEqual(
+    await finance(
+      state,
+      guest,
+      "documents",
+      form({ request_id: id, token: id }),
+    ),
+    [],
+  );
+  await assert.rejects(
+    finance(
+      state,
+      { ...guest, guestSession: undefined },
+      "documents",
+      form({ request_id: id, token: id }),
+    ),
+  );
+  // Even a previously linked profile placing a new order gets no history.
+  const legacy = actor("guest", "owner");
+  legacy.role = "customer";
+  const second = (await workflow(
+    state,
+    legacy,
+    "submit",
+    form(submission),
+  )) as { id: string; token: string };
+  assert.notEqual(second.token, token);
+  assert.notEqual(state.jobs[0].request.customer_id, job.request.customer_id);
+  assert.ok(state.customers.every((c) => c.user_id === null));
+  await assert.rejects(workflow(state, legacy, "detail", form({ id })));
+  await assert.rejects(
+    workflow(state, guest, "detail", form({ token: second.id })),
+  );
+  const secondSession = (await workflow(
+    state,
+    guest,
+    "redeem",
+    form({ token: second.token }),
+  )) as { secret: string };
+  await assert.rejects(
+    workflow(
+      state,
+      { ...guest, guestSession: secondSession.secret },
+      "detail",
+      form({ token: id }),
+    ),
+  );
+  await assert.rejects(
+    finance(
+      state,
+      guest,
+      "documents",
+      form({ request_id: second.id, token: id }),
+    ),
+  );
+
   function run(
     who: Context,
     action: string,
@@ -102,7 +203,7 @@ test("Pilot enforces guest PIN, current proofs, exact production files and revoc
       action,
       form({
         revision: job.request.revision,
-        ...(who === guest ? { token } : { id }),
+        ...(who === guest ? { token: id } : { id }),
         ...args,
       }),
     );
@@ -119,24 +220,24 @@ test("Pilot enforces guest PIN, current proofs, exact production files and revoc
   const response = await run(guest, "detail");
   assert.doesNotMatch(
     JSON.stringify(response),
-    /guestPin|guestHash|password|recovery/,
+    /guestPin|guestHash|guestSessionHash|password|recovery/,
   );
   assert.ok(!JSON.stringify(state).includes(token));
-  assert.notEqual(job.guestPin, "908172");
+  assert.equal(job.guestPin, undefined);
   await run(guest, "revise", { version_id: v1.id, message: "Fix spelling" });
   await run(designer, "artwork", { file });
   const v2 = job.versions[0],
     approval = {
       version_id: v2.id,
       statement: APPROVAL_STATEMENT,
-      pin: "908172",
     };
   await assert.rejects(run(owner, "approve", { ...approval, token }));
   await assert.rejects(
     run(guest, "approve", { ...approval, version_id: v1.id }),
   );
-  await assert.rejects(run(guest, "approve", { ...approval, pin: "000000" }));
+  await assert.rejects(run(guest, "approve", { ...approval, statement: "" }));
   await run(guest, "approve", approval);
+  assert.equal(job.approvals[0].via, "link");
   await assert.rejects(run(guest, "approve", approval));
   await run(owner, "specs", {
     specs: JSON.stringify({ ...specs, quantity: 55 }),
@@ -165,5 +266,7 @@ test("Pilot enforces guest PIN, current proofs, exact production files and revoc
   await assert.rejects(run(guest, "detail"));
   job.expires = expiry;
   await run(owner, "revoke");
+  assert.equal(job.guestSessionHash, null);
+  await assert.rejects(claim(guest));
   await assert.rejects(run(guest, "detail"));
 });

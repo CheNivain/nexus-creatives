@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, Clock3, Globe, LogIn, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { api } from '@/lib/api'
 import type { Business } from '@/lib/types'
+import { pilot } from './pilot'
 import styles from './portal.module.css'
 
 type Brand = Pick<Business, 'name' | 'slug' | 'color' | 'whatsapp' | 'email' | 'phone'> & { logo_url?: string | null }
@@ -63,13 +64,19 @@ export function Frame({ brand, children }: { brand: Brand; children: ReactNode }
             target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" className="btn ghost">
             <MessageCircle size={17} /><span>WhatsApp</span>
           </a>}
-          <Link href="/app" className="btn"><LogIn size={16} />My orders</Link>
+          {pilot
+            ? <a href={'mailto:' + brand.email} className="btn" aria-label="Email the shop">Email shop</a>
+            : <Link href="/app" className="btn"><LogIn size={16} />My orders</Link>}
         </nav>
       </div>
     </header>
     {children}
     <footer className={styles.footer}>
       <span>Powered by <Link href="/">Nexus Creatives</Link></span>
+      {pilot && <nav className="row" aria-label="Site policies">
+        <Link href="/privacy" target="_blank" rel="noreferrer">Privacy policy</Link>
+        <Link href="/terms" target="_blank" rel="noreferrer">Terms of use</Link>
+      </nav>}
       <a href={'mailto:' + brand.email}>{brand.email}</a>
     </footer>
   </div>
@@ -133,6 +140,7 @@ export function Portal({ slug }: { slug: string }) {
           </Link>
         })}
       </div>
+      {pilot && <p className="muted mt-6 text-center">No account needed. Keep your one-time link private. Anyone with the unused link can open the order and approve printing.</p>}
       <section className={styles.info}>
         <h2>{business.name}</h2>
         <ul>{business.services.map(item => <li key={item}>{item}</li>)}</ul>

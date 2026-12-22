@@ -1,3 +1,6 @@
+import { StaffAccount } from "@/components/staff-account";
+import { pendingIdentity } from "@/pilot/identity";
+import { providers } from "@/pilot/oidc";
 import { pilotPage } from "@/pilot/auth";
 import { pilot } from "@/pilot/store";
 import Link from "next/link";
@@ -65,6 +68,23 @@ export default async function Page({
   const { path } = await params;
   const [top, key, id] = path;
   const query = await searchParams;
+  if (pilot && ["register", "login", "forgot", "reset"].includes(top)) {
+    const pending =
+      top === "register" && query.verified === "1"
+        ? await pendingIdentity()
+        : undefined;
+    if (query.verified === "1" && !pending) redirect("/login?error=expired");
+    return (
+      <StaffAccount
+        mode={
+          top === "login" ? "login" : top === "register" ? "register" : "reset"
+        }
+        providers={providers()}
+        params={query}
+        pending={pending}
+      />
+    );
+  }
   if (top === "dev" && key === "inbox" && local) return <Inbox />;
   if (
     top === "register" ||
@@ -80,11 +100,22 @@ export default async function Page({
       />
     );
   if (top === "p" && key)
-    return id === "new" ? <NewRequest slug={key} /> : <Portal slug={key} />;
+    return id === "new" ? (
+      <NewRequest slug={key} preview={pilot && !!(await pilotPage())} />
+    ) : (
+      <Portal slug={key} />
+    );
   if (top === "track" && key) return <Track token={key} />;
   if (!["app", "invite", "onboarding"].includes(top)) notFound();
   const hosted = pilot ? await pilotPage() : null;
   const session = pilot ? hosted?.session : await current();
+  if (pilot && top === "invite" && (!session || !hosted?.verified))
+    redirect(
+      "/login?next=" +
+        encodeURIComponent(
+          "/invite?token=" + encodeURIComponent(query.token || ""),
+        ),
+    );
   if (!session)
     redirect(
       top === "invite"
@@ -94,6 +125,11 @@ export default async function Page({
             )
         : "/login",
     );
+  if (pilot && top === "app" && session.role === "customer")
+    redirect("/onboarding");
+  if (pilot && top === "onboarding" && !hosted?.verified)
+    redirect("/login?verify=1");
+  if (pilot && top === "app" && key === "new") redirect("/app/settings");
   if (top === "invite" || top === "onboarding")
     return (
       <main className="simple-page">

@@ -33,6 +33,8 @@ import {
 } from "./request-rows";
 import css from "./requests.module.css";
 
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
+
 type Records = {
   requests: Job[];
   financial?: { revenue: number; outstanding: number };
@@ -314,7 +316,23 @@ function Empty({ session, reset }: { session: Session; reset?: () => void }) {
         <button className="btn" onClick={reset}>
           Clear filters
         </button>
-      ) : session.role === "owner" ? (
+      ) : pilot && session.role === "owner" && session.business ? (
+        <>
+          <p className="muted">
+            Use Share portal to send customers your order form or show them the
+            QR code.
+          </p>
+          <Link
+            className="btn"
+            href={"/p/" + session.business.slug}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Preview customer portal
+            <ArrowRight size={16} />
+          </Link>
+        </>
+      ) : !pilot && session.role === "owner" ? (
         <Link className="btn" href="/app/new">
           Create a request
         </Link>
@@ -338,7 +356,7 @@ function Queue({
   section: string;
   q: string;
 }) {
-  const customer = session.role === "customer",
+  const customer = !pilot && session.role === "customer",
     production = section === "production",
     artwork = section === "artwork";
   const [view, setView] = useState(section === "board" ? "board" : "table");

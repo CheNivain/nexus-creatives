@@ -69,7 +69,7 @@ function EditForm({ controls, mode, close }: { controls: Controls; mode: Edit; c
       {mode === 'clarification' && <label className="field">Question for the customer
         <textarea required value={message} onChange={event => setMessage(event.target.value)} rows={4} maxLength={4000} />
       </label>}
-      {mode === 'revoke' && <p>All current tracking and review links for {request.reference} will stop working. {pilot ? 'This permanently removes guest access. You cannot issue a replacement link.' : 'You can send a new link by email later.'}</p>}
+      {mode === 'revoke' && <p>All current tracking and review links for {request.reference} will stop working. {pilot ? 'This permanently ends access, including the active browser session. You cannot issue a replacement link.' : 'You can send a new link by email later.'}</p>}
       {mode === 'cancel' && <p>Cancel {request.reference}{!pilot && ' and notify the customer'}? You won’t be able to reopen this request.</p>}
       <Finish controls={controls} close={close} danger={dangerous} disabled={mode === 'clarification' && !message.trim()}
         label={dangerous ? actions[mode] : mode === 'clarification' ? 'Send question' : 'Save changes'} />

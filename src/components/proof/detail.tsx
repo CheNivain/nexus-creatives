@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { pilot } from './pilot'
+import { GuestBookmark, OpenGuestLink } from './guest'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Calendar, Check, ChevronRight, CircleCheck, Clock, Eye, FileCheck2, LockKeyhole, MessageCircle, Palette } from 'lucide-react'
 import { FinancialDocuments } from '@/components/finance/documents'
@@ -44,7 +45,7 @@ function Studio({ controls }: { controls: Controls }) {
   const { request, customer, designer_name, role } = controls.data
   if (!customer || !['owner','designer','production'].includes(role)) return null
   const whatsappMessage = 'Hello ' + customer.name + ', regarding ' + request.reference + ' (' + request.title +
-    (pilot ? '), please check your order page or the private link you saved after submitting your request. Keep your approval PIN private. Our portal is ' :
+    (pilot ? '), please check your bookmarked order page in the same browser or open your unused one-time link. Keep your access private. Our portal is ' :
       '), please check the private review link in your email. Our customer portal is ') +
     window.location.origin + '/p/' + controls.data.business.slug
   return <section className={styles.card}>
@@ -103,7 +104,7 @@ function Job({ controls }: { controls: Controls }) {
       </div>
       <StatusTag status={request.status} />
     </div>
-    {pilot && role === 'guest' && <p className="muted">Bookmark this private page. Access expires 7 days after submission.</p>}
+    {pilot && role === 'guest' && <GuestBookmark />}
     {controls.error && <div role="alert" className={styles.warning}>{controls.error}</div>}
     {notice && <div className={styles.warning}>
       <strong>{revision ? 'Changes requested' : 'More information needed'}</strong>
@@ -168,6 +169,8 @@ function Detail({ id, token }: { id?: string; token?: string }) {
 }
 
 export function Track({ token }: { token: string }) {
+  if (pilot && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))
+    return <OpenGuestLink token={token} />
   return <Detail key={token} token={token} />
 }
 

@@ -29,6 +29,7 @@ import {
   Mail,
   Search,
   Plus,
+  Share2,
   ChevronRight,
   ChevronsUpDown,
   Menu,
@@ -41,7 +42,10 @@ import type { Session } from "@/lib/types";
 import { api, toast } from "@/lib/api";
 import { Theme } from "./utils";
 import { Mark } from "./ui/brand";
+import { PortalLink } from "./manage/portal-link";
+import { Modal } from "./manage/shared";
 import "./workspace.css";
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
 type Notice = {
   id: string;
   title: string;
@@ -98,6 +102,7 @@ export function Shell({
   const { business, user, role } = session;
   const [compact, setCompact] = useState(false),
     [open, setOpen] = useState(false),
+    [sharing, setSharing] = useState(false),
     [menu, setMenu] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
@@ -118,7 +123,7 @@ export function Shell({
                 "revisions",
               ].includes(key)
             : role === "customer"
-              ? ["requests", "artwork", "approvals"].includes(key)
+              ? !pilot && ["requests", "artwork", "approvals"].includes(key)
               : ["production", "board", "artwork"].includes(key),
       );
   const title =
@@ -186,9 +191,14 @@ export function Shell({
           )}
           <div>
             <strong>
-              {business?.name || (isAdmin ? "Platform admin" : "My orders")}
+              {business?.name ||
+                (isAdmin
+                  ? "Platform admin"
+                  : pilot
+                    ? "Workspace"
+                    : "My orders")}
             </strong>
-            <small>{role}</small>
+            <small>{pilot && role === "customer" ? "Staff" : role}</small>
           </div>
           <ChevronsUpDown size={14} />
         </Link>
@@ -214,6 +224,7 @@ export function Shell({
               href={"/p/" + business.slug}
               title="Customer portal"
               target="_blank"
+              rel="noopener noreferrer"
             >
               <Link2 size={17} />
               <span>Customer portal</span>
@@ -267,16 +278,29 @@ export function Shell({
               />
             </form>
           )}
-          {role === "owner" && (
-            <Link
-              className="btn sm primary quick"
-              aria-label="New request"
-              href="/app/new"
-            >
-              <Plus size={16} />
-              <span>New request</span>
-            </Link>
-          )}
+          {role === "owner" &&
+            business &&
+            (pilot ? (
+              <button
+                type="button"
+                className="btn sm primary quick"
+                aria-label="Share portal"
+                aria-haspopup="dialog"
+                onClick={() => setSharing(true)}
+              >
+                <Share2 size={16} />
+                <span>Share portal</span>
+              </button>
+            ) : (
+              <Link
+                className="btn sm primary quick"
+                aria-label="New request"
+                href="/app/new"
+              >
+                <Plus size={16} />
+                <span>New request</span>
+              </Link>
+            ))}
           <Theme />
           {!isAdmin && (
             <Link
@@ -313,6 +337,14 @@ export function Shell({
                   <User size={16} />
                   My profile
                 </Link>
+                <div className="profile-policies">
+                  <Link href="/privacy" target="_blank" rel="noreferrer">
+                    Privacy policy
+                  </Link>
+                  <Link href="/terms" target="_blank" rel="noreferrer">
+                    Terms
+                  </Link>
+                </div>
                 <button
                   className="btn ghost"
                   onClick={() => act("auth/logout")}
@@ -324,6 +356,21 @@ export function Shell({
             </>
           )}
         </header>
+        {sharing && business && role === "owner" && (
+          <Modal title="Share your portal" onDismiss={() => setSharing(false)}>
+            <div className="stack">
+              <p>
+                Send customers this public link or let them scan the QR code on
+                their own device. Each order gets a private, single-use link.
+              </p>
+              <PortalLink name={business.name} slug={business.slug} />
+              <small className="muted">
+                Customers should open the order link in their usual browser.
+                Keep the private link between the customer and their device.
+              </small>
+            </div>
+          </Modal>
+        )}
         <main className="work">
           {section === "profile" ? (
             <div className="stack max-w-xl">
@@ -352,10 +399,13 @@ export function Shell({
               {!isAdmin && (
                 <div className="panel stack">
                   <h2>Workspaces</h2>
-                  {[
-                    ...nav.memberships,
-                    { id: "personal", name: "My customer orders" },
-                  ].map((m) => (
+                  {(pilot
+                    ? nav.memberships
+                    : [
+                        ...nav.memberships,
+                        { id: "personal", name: "My customer orders" },
+                      ]
+                  ).map((m) => (
                     <button
                       key={m.id}
                       className="btn"

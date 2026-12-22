@@ -14,6 +14,8 @@ import type {
 } from "@/lib/workflow";
 import type { FinanceState } from "./finance";
 export type Profile = User & {
+  verified_at?: string;
+  identity?: { provider: "email" | "google" | "apple"; subject: string };
   password: string;
   recovery: string;
   created_at: string;
@@ -36,11 +38,12 @@ export type Invitation = {
 export type Job = {
   request: CreativeRequest;
   versions: ArtworkVersion[];
-  approvals: (Approval & { via?: "pin" | "account" })[];
+  approvals: (Approval & { via?: "link" | "pin" | "account" })[];
   events: RequestEvent[];
   attachments: FileInfo[];
+  guestSessionHash?: string | null;
   guestHash: string | null;
-  guestPin: string | null;
+  guestPin?: string | null;
   expires: string;
 };
 export type Notice = {
@@ -72,7 +75,12 @@ export type State = {
     details: object;
     created_at: string;
   }[];
-  sessions: { user_id: string; hash: string; expires: string }[];
+  sessions: {
+    user_id: string;
+    hash: string;
+    expires: string;
+    verified?: boolean;
+  }[];
   notifications: Notice[];
   finance: FinanceState;
 };
@@ -81,5 +89,6 @@ export type Context = {
   businessId: string | null;
   role: Role | null;
   origin: string;
+  guestSession?: string;
   ip: string;
 };

@@ -23,6 +23,7 @@ type Props = {
   close: () => void;
   saved: (message: string) => void;
 };
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
 const blank = { description: "", quantity: 1, unit_price: 0 };
 
 export function Editor({ ledger, selected, source, close, saved }: Props) {
@@ -66,7 +67,12 @@ export function Editor({ ledger, selected, source, close, saved }: Props) {
         data: parsed.data,
         operation,
       });
-      saved(result.number + " sent to the customer.");
+      saved(
+        result.number +
+          (pilot
+            ? " issued. Share the PDF with the customer."
+            : " sent to the customer."),
+      );
     } catch (e) {
       setProblem((e as Error).message);
       setBusy(false);
@@ -81,14 +87,19 @@ export function Editor({ ledger, selected, source, close, saved }: Props) {
           ? "Review the amounts from " +
             source.number +
             " before issuing the invoice."
-          : "The customer will receive a link to the PDF in their request."
+          : pilot
+            ? "The PDF appears on the order page. Share it directly if guest access has expired. No email is sent."
+            : "The customer will receive a link to the PDF in their request."
       }
     >
       {!options ? (
         <Loading error={error} />
       ) : !options.length ? (
         <p className="muted">
-          Create a request first. Cancelled jobs cannot be billed.
+          {pilot
+            ? "Share your portal so a customer can submit a request."
+            : "Create a request first."}{" "}
+          Cancelled jobs cannot be billed.
         </p>
       ) : (
         <form className={styles.form} onSubmit={submit}>
@@ -242,7 +253,13 @@ export function Editor({ ledger, selected, source, close, saved }: Props) {
             </button>
             <button className="btn primary" disabled={busy}>
               <Send size={15} />
-              {busy ? "Sending…" : "Send " + title}
+              {pilot
+                ? busy
+                  ? "Issuing…"
+                  : "Issue " + title
+                : busy
+                  ? "Sending…"
+                  : "Send " + title}
             </button>
           </div>
         </form>

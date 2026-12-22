@@ -39,7 +39,7 @@ export const STATUS_LABELS = {
   new: "New request",
   review: "Under review",
   awaiting_info: "Awaiting customer information",
-  quotation: "Quotation sent",
+  quotation: process.env.NEXT_PUBLIC_PILOT === "1" ? "Quotation issued" : "Quotation sent",
   assigned: "Assigned",
   designing: "Designing",
   pending: "Pending customer approval",

@@ -212,7 +212,7 @@ export async function finance(
     const token = z.string().max(512).nullable().parse(form.get("token"));
     const { role, job } = access(s, ctx, requestId, token);
     if (
-      !["owner", "customer", "guest"].includes(role) ||
+      !["owner", "guest"].includes(role) ||
       job.request.id !== requestId
     )
       fail("Access denied.", 403);

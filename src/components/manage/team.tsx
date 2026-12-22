@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BadgeCheck, Copy, UserPlus } from "lucide-react";
-import { toast } from "@/lib/api";
+import { api, toast } from "@/lib/api";
 import type { Session } from "@/lib/types";
 import { staffRoles, type TeamData, type StaffRole } from "@/lib/manage";
 import {
@@ -15,6 +15,8 @@ import {
 } from "./shared";
 import { useRecords, useMutation } from "./use-records";
 import css from "./manage.module.css";
+
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
 
 type Selection =
   | { action: "invite" }
@@ -166,8 +168,9 @@ function TeamDialog({
       <Modal title="Share invitation" onDismiss={close}>
         <div className={css.parts}>
           <p>
-            Send this link privately to <strong>{invitation.email}</strong>. The
-            recipient must use this email to join within three days.
+            Send this link privately to <strong>{invitation.email}</strong>.
+            They have three days to open it, sign in and verify this exact email
+            address before accepting.
           </p>
           <label className="field">
             Single-use invitation link
@@ -275,6 +278,8 @@ function TeamDialog({
         )}
         {selection.action === "invite" && (
           <small>
+            {pilot &&
+              "Invite the exact email address your teammate will verify at sign-in. "}
             The invitation expires in three days and reserves a staff seat.
           </small>
         )}
@@ -303,7 +308,7 @@ function TeamDialog({
             }
           >
             {selection.action === "invite"
-              ? process.env.NEXT_PUBLIC_PILOT === "1"
+              ? pilot
                 ? "Create invitation"
                 : "Send invitation"
               : selection.action === "revoke"
@@ -326,19 +331,32 @@ export function AcceptInvite({
   token: string;
 }) {
   const { busy, submit, error } = useMutation();
+  const [switching, setSwitching] = useState(false);
+  async function switchAccount() {
+    setSwitching(true);
+    try {
+      await api("auth/logout");
+      // Reload this invitation so the server sees the cleared session.
+      window.location.reload();
+    } catch {
+      setSwitching(false);
+      toast("Could not sign out. Please try again.", "error");
+    }
+  }
   return (
     <section className={css.accept}>
       <div className={css.card}>
         <BadgeCheck size={34} color="var(--primary)" />
         <h1>Join your team</h1>
         <p>
-          Accept your invitation using the account{" "}
-          <strong>{session.user.email}</strong>.
+          You’re signed in as <strong>{session.user.email}</strong>.
+          {pilot &&
+            " Make sure this is the exact email the owner invited and you verified at sign-in."}
         </p>
         <Notice error>{error}</Notice>
         <button
           className="btn primary"
-          disabled={busy}
+          disabled={busy || switching}
           onClick={async () => {
             if (await submit("accept", { token }))
               window.location.assign("/app");
@@ -346,6 +364,16 @@ export function AcceptInvite({
         >
           Accept invitation
         </button>
+        {pilot && (
+          <button
+            className="btn"
+            type="button"
+            disabled={busy || switching}
+            onClick={switchAccount}
+          >
+            {switching ? "Signing out…" : "Sign out and use another email"}
+          </button>
+        )}
       </div>
     </section>
   );

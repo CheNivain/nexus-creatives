@@ -4,6 +4,7 @@ import type { Customer } from "@/lib/types";
 import type { RequestDetail } from "@/lib/workflow";
 import { fileInfo, requireActive, requireRole, now } from "./helpers";
 import type { Context, Job, State } from "./types";
+import { requireGuest } from "./guest";
 import { isApproved, type Actor } from "./workflow-rules";
 
 export type Access = { job: Job; role: Actor; customer: Customer };
@@ -19,10 +20,9 @@ export function access(
 ): Access {
   if (ctx.user?.disabled || ctx.user?.platform_admin || ctx.role === "platform")
     denied();
-  const digest = guestToken ? hash(guestToken) : null;
-  const job = s.jobs.find((j) =>
-    digest ? j.guestHash === digest && j.expires > now() : j.request.id === id,
-  );
+  // Guest requests carry a public order ID in the existing token field.
+  // Bare links and legacy customer sessions cannot read an order.
+  const job = s.jobs.find((j) => j.request.id === (guestToken ?? id));
   if (!job || (id && job.request.id !== id)) denied();
   const { request, versions, approvals } = job;
   const bid = request.business_id;
@@ -30,10 +30,16 @@ export function access(
     (c) => c.business_id === bid && c.id === request.customer_id,
   );
   if (!customer) denied();
-  const role = digest ? "guest" : ctx.role;
-  if (role === "customer" || role === "guest") {
-    if (role === "customer" && (!ctx.user || customer.user_id !== ctx.user.id))
+  const role = guestToken ? "guest" : ctx.role;
+  if (role === "customer") denied();
+  if (role === "guest") {
+    if (
+      !ctx.guestSession ||
+      job.guestSessionHash !== hash(ctx.guestSession) ||
+      job.expires <= now()
+    )
       denied();
+    requireGuest(s, ctx, bid);
     if (
       s.members.some(
         (m) =>
@@ -134,6 +140,10 @@ export function pdf(s: State, { job, role }: Access, id: string) {
     number: version.number,
     file_name: version.file.name,
     verified_by:
-      approval.via === "pin" ? "Private review link + PIN" : "Customer account",
+      approval.via === "link"
+        ? "One-time order link (customer identity not verified)"
+        : approval.via === "pin"
+          ? "Private review link + PIN"
+          : "Customer account",
   });
 }

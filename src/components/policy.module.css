@@ -1,0 +1,126 @@
+.page {
+  background: var(--panel);
+  min-height: 100svh;
+  color: var(--text);
+}
+.bar,
+.page main {
+  width: min(1060px, 90%);
+  margin-inline: auto;
+}
+.bar,
+.related,
+.intro > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bar {
+  flex-wrap: wrap;
+  min-height: 78px;
+  padding-block: 18px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.page footer {
+  border-top: 1px solid var(--border);
+  border-bottom: 0;
+}
+.related,
+.intro > div {
+  color: var(--primary);
+}
+.related {
+  font-weight: 650;
+  min-height: 36px;
+}
+.related:hover,
+.layout nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.intro {
+  padding-block: clamp(42px, 6vw, 72px);
+  border-bottom: 1px solid var(--border);
+}
+.page h1 {
+  font-size: clamp(42px, 5.6vw, 68px);
+  letter-spacing: -0.055em;
+  margin: 14px 0;
+}
+.page p {
+  color: color-mix(in srgb, var(--text) 62%, var(--muted));
+  font-size: 16px;
+  line-height: 1.75;
+  margin-top: 12px;
+}
+.intro p {
+  font-size: clamp(17px, 2vw, 20px);
+  max-width: 64ch;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2.8fr);
+  gap: 6%;
+  padding-block: 52px 76px;
+}
+.layout nav {
+  align-self: start;
+  display: grid;
+  position: sticky;
+  top: 26px;
+}
+.layout nav div {
+  margin-bottom: 14px;
+}
+.layout nav a {
+  padding-block: 8px;
+  font-size: 15px;
+  font-weight: 560;
+}
+.layout section {
+  scroll-margin-top: 28px;
+}
+.layout section + section {
+  margin-top: 32px;
+  border-top: 1px solid var(--border);
+  padding-top: 32px;
+}
+.layout h2 {
+  font-size: clamp(22px, 2.5vw, 26px);
+  letter-spacing: -0.04em;
+}
+@media (max-width: 760px) {
+  .layout {
+    display: block;
+    padding-block: 32px 44px;
+  }
+  .layout nav {
+    display: none;
+  }
+  .bar :global(.brand) {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .bar :global(.brand) svg {
+    width: 26px;
+  }
+  .related {
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media print {
+  .layout {
+    display: block;
+  }
+  .layout nav,
+  .bar .related {
+    display: none;
+  }
+  .layout section {
+    break-inside: avoid;
+  }
+}

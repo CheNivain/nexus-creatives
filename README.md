@@ -6,14 +6,14 @@
 
 ## Try it with one studio
 
-1. Register an owner at **Create account**. Save the recovery code in a password manager before continuing. Enter the studio name, contact details, branding, services and URL.
-2. Open **Settings** to preview or copy the studio's public portal and download its QR code. Share that link with customers. In **Team**, invite a designer and production operator. Deliver each one-time invitation privately to the correct person.
-3. In a separate browser session, visit the public portal, choose a service, upload a reference and choose a six-digit PIN. Save the resulting private review link separately from the PIN. Guest links expire in seven days. Signed-in customers can also access their own account-linked submissions.
-4. As owner, assign the request. The designer opens **My assignments** and uploads proof 1. The customer can request a revision, compare the next proof and explicitly approve its exact specifications.
+1. Choose **Continue with email** at [shop registration](https://nexus-creatives-61to.netlify.app/register). Verify your mailbox on the Cloudflare Access screen and finish your profile. Save the recovery code in a password manager before continuing. Enter the studio name, contact details, branding, services and URL.
+2. Open **Settings** to preview or copy the studio's public portal and download its QR code. Share that link with customers. In **Team**, invite a designer and production operator. Privately share the single-use invitation. The recipient has three days to verify the invited email and accept.
+3. As a guest on another device, open the shop portal and submit a brief. Choose **Track request** to use this browser or **Copy one-time link** to open it elsewhere. Once opened, bookmark the resulting page and use that browser for up to seven days. Anyone who claims the unused link can review and approve the job. Keep it private.
+4. As owner, assign the request. The designer opens **My assignments** and uploads proof 1. The customer can request a revision, compare the next proof and select **Approve for production** followed by **Confirm approval**. There is no customer account or approval PIN.
 5. Download the PDF approval. Production can now open the approved version and move through production, collection or delivery and completion. Use quotations, invoices and payments to track LKR balances.
 6. Check **Subscription → Last 30 days** for new requests, file counts, average file size and bytes added. Track actual D1 reads and writes in Cloudflare and credit consumption in Netlify.
 
-The hosted pilot uses **Netlify and Cloudflare only**. It has in-app updates and manual sharing. It does not send email. It uses a possession check for guest approvals, without independent verification of the customer’s mailbox or legal identity. Begin with fictional orders. See [pilot boundaries](docs/cloudflare.md) before using real customer data.
+The hosted pilot uses **Netlify and Cloudflare only**. It has in-app updates and manual sharing. Cloudflare Access handles staff email codes. Send invitations, customer updates and documents directly. It uses a possession check for guest approvals, without independent verification of the customer’s mailbox or legal identity. Begin with fictional orders. Read the [privacy policy](https://nexus-creatives-61to.netlify.app/privacy) and [terms](https://nexus-creatives-61to.netlify.app/terms). See [pilot boundaries](docs/cloudflare.md) before using real customer data.
 
 ## Run the seeded local demo
 

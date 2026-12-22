@@ -7,6 +7,8 @@ import { dateLabel, Meter, Notice, PageTitle, Waiting } from "./shared";
 import { useRecords } from "./use-records";
 import css from "./manage.module.css";
 
+const pilot = process.env.NEXT_PUBLIC_PILOT === "1";
+
 export function Quotas({ business, plan }: { business: Usage; plan: Plan }) {
   return (
     <div className={css.parts}>
@@ -16,12 +18,22 @@ export function Quotas({ business, plan }: { business: Usage; plan: Plan }) {
         value={business.requests}
         max={plan.request_limit}
       />
-      <Meter
-        name="Storage"
-        value={business.bytes}
-        max={plan.storage_limit}
-        label={`${formatBytes(business.bytes)} of ${formatBytes(plan.storage_limit)}`}
-      />
+      {pilot ? (
+        <div>
+          <strong>Files in this shop · {formatBytes(business.bytes)}</strong>
+          <p>
+            Up to 3 MiB per submission. All shops share a 300 MiB pilot limit.
+            Storage carries over each month.
+          </p>
+        </div>
+      ) : (
+        <Meter
+          name="Storage"
+          value={business.bytes}
+          max={plan.storage_limit}
+          label={`${formatBytes(business.bytes)} of ${formatBytes(plan.storage_limit)}`}
+        />
+      )}
     </div>
   );
 }
@@ -48,7 +60,10 @@ export function Subscription({ session }: { session: Session }) {
           </span>
         </div>
         <p>
-          {session.business?.name} · {formatRupees(plan.price)} per month
+          {session.business?.name} ·{" "}
+          {pilot
+            ? "Pilot access · No automatic billing"
+            : formatRupees(plan.price) + " per month"}
         </p>
         {business.status === "trial" && (
           <span className={css.trial}>
@@ -76,11 +91,29 @@ export function Subscription({ session }: { session: Session }) {
           Storage added<h2>{formatBytes(business.volume_30d)}</h2>
         </div>
       </div>
+      {pilot && business.orders_30d > 0 && (
+        <p>
+          <strong>
+            Estimated storage per request ·{" "}
+            {formatBytes(
+              Math.max(
+                0,
+                Math.round(business.volume_30d / business.orders_30d),
+              ),
+            )}
+          </strong>
+          <br />
+          Files added in the last 30 days divided by new requests in that
+          period.
+        </p>
+      )}
       <small>
         Includes references, proofs, payment receipts and branding. Storage use
         accumulates across months.
       </small>
-      <h2>Available plans</h2>
+      <h2>
+        {pilot ? "Proposed plans · Indicative prices" : "Available plans"}
+      </h2>
       <div className={css.trio}>
         {plans.map((p) => (
           <div key={p.id} className={css.card}>
@@ -94,7 +127,9 @@ export function Subscription({ session }: { session: Session }) {
               <br />
               {p.request_limit} requests per month
               <br />
-              {formatBytes(p.storage_limit)} storage
+              {pilot
+                ? "Pilot storage limits apply"
+                : formatBytes(p.storage_limit) + " storage"}
             </p>
           </div>
         ))}

@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, Check, Copy, Download, MessageCircle, QrCode } from "lucide-react";
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import css from "./manage.module.css";
 
 export function PortalLink({ name, slug }: { name: string; slug: string }) {
@@ -18,10 +17,10 @@ export function PortalLink({ name, slug }: { name: string; slug: string }) {
     setCopied(false);
     setError("");
     setImage("");
-    QRCode.toDataURL(path, {
+    import("qrcode").then(({ default: QRCode }) => QRCode.toDataURL(path, {
       errorCorrectionLevel: "Q", width: 600, margin: 4,
       color: { dark: "#13172fff", light: "#ffffffff" }
-    }).then(data => {
+    })).then(data => {
       if (current) setImage(data);
     }).catch(() => {
       if (current) setError("The QR code could not be generated.");
@@ -56,7 +55,7 @@ export function PortalLink({ name, slug }: { name: string; slug: string }) {
           {url || "/p/" + slug} <ArrowUpRight size={15}/>
         </a>
         <div className={css.buttons}>
-          <button type="button" disabled={!url} onClick={copy}>
+          <button type="button" disabled={!url} onClick={copy} aria-live="polite">
             {copied ? <Check/> : <Copy/>}{copied ? "Copied" : "Copy link"}
           </button>
           <a href={"https://wa.me/?text=" + encodeURIComponent(`Submit your print request to ${name} here: ${url}`)}

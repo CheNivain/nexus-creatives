@@ -396,3 +396,8 @@ textarea::placeholder {
     transition: none !important;
   }
 }
+
+/* Keep the public hosting badge clear of order and approval controls. */
+iframe#nl-badge-frame[title="Powered by Netlify"] {
+  display: none !important;
+}

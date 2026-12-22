@@ -145,6 +145,8 @@
 .profile-menu {
   position: absolute;
   right: 24px;
+  max-width: calc(100vw - 40px);
+  overflow-wrap: anywhere;
   top: 56px;
   display: grid;
   gap: 6px;
@@ -153,6 +155,18 @@
 }
 .profile-menu .btn {
   justify-content: start;
+}
+.profile-policies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  border-block: 1px solid var(--border);
+  padding: 12px 6px;
+  color: var(--muted);
+}
+.profile-policies a:hover {
+  color: var(--primary);
+  text-decoration: underline;
 }
 .work {
   max-width: 1570px;

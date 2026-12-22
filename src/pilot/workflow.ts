@@ -8,16 +8,9 @@ import {
   type RequestEvent,
 } from "@/lib/workflow";
 import { fail, hash, token } from "@/server/core";
-import { matches, passwordHash } from "@/server/password";
+import { redeem, requireGuest } from "./guest";
 import type { State, Context, Job } from "./types";
-import {
-  audit,
-  now,
-  notify,
-  requireActive,
-  requireRole,
-  saveFile,
-} from "./helpers";
+import { audit, now, notify, requireActive, saveFile } from "./helpers";
 import {
   note,
   parseSpecs,
@@ -28,8 +21,7 @@ import {
 } from "./workflow-rules";
 import { access, designers, detail, pdf, type Access } from "./workflow-access";
 export { access };
-const pin = z.string().regex(/^\d{6}$/, "Choose a six-digit approval PIN.");
-type Audience = ("owner" | "production" | "designer" | "customer")[];
+type Audience = ("owner" | "production" | "designer")[];
 
 function event(
   s: State,
@@ -42,8 +34,7 @@ function event(
   version_id: string | null = null,
 ) {
   const r = job.request;
-  const actor_name =
-    role === "customer" || role === "guest" ? customer.name : ctx.user!.name;
+  const actor_name = role === "guest" ? customer.name : ctx.user!.name;
   r.updated_at = now();
   r.revision++;
   job.events.push({
@@ -63,8 +54,6 @@ function event(
         (m.role !== "designer" || m.user_id === r.designer_id),
     )
     .map((m) => m.user_id);
-  if (audience.includes("customer") && customer.user_id)
-    people.push(customer.user_id);
   for (const userId of new Set(people))
     notify(s, {
       userId,
@@ -92,21 +81,13 @@ async function submit(s: State, ctx: Context, form: FormData) {
     specs: parseSpecs(form),
   });
   const bid = input.business_id;
-  const staff = form.get("staff") === "true";
+  if (form.get("staff") === "true")
+    fail("Share the public portal with the customer to start a request.", 403);
   const business = s.businesses.find((b) => b.id === bid);
   if (!business || !business.services.includes(input.category))
     fail("Choose an available service.");
   requireActive(s, bid);
-  if (staff && requireRole(s, ctx, "owner").businessId !== bid)
-    fail("Invalid workspace.", 403);
-  if (
-    !staff &&
-    (ctx.user?.platform_admin ||
-      s.members.some(
-        (m) => m.business_id === bid && m.user_id === ctx.user?.id,
-      ))
-  )
-    fail("Use the staff request form or ask the customer to submit.", 403);
+  requireGuest(s, ctx, bid);
   const registered = s.profiles.find((p) => p.email === input.email);
   if (
     registered &&
@@ -130,52 +111,26 @@ async function submit(s: State, ctx: Context, form: FormData) {
     ).length >= plan.request_limit
   )
     fail("Monthly request allowance reached.", 409);
-  const approvalPin = staff ? null : pin.parse(form.get("pin"));
   const files = z.array(z.file()).max(10).parse(form.getAll("files"));
   if (input.specs.kind === "artwork" && !files.length)
     fail("Attach your existing artwork.");
-  const userId =
-    ctx.user?.email === input.email && ctx.role === "customer"
-      ? ctx.user.id
-      : null;
-  // Never grant rights to a guest or prior request by matching an unverified email.
-  let customer = s.customers.find(
-    (c) =>
-      c.business_id === bid &&
-      c.user_id &&
-      c.email === input.email &&
-      (staff || c.user_id === userId),
-  );
-  if (
-    staff &&
-    (!customer ||
-      !s.jobs.some(
-        (j) =>
-          j.request.customer_id === customer?.id &&
-          j.request.business_id === bid,
-      ))
-  )
-    fail(
-      "Only previous signed-in customers can be selected. Share the public portal for a new request.",
-    );
-  if (!customer) {
-    customer = {
-      id: randomUUID(),
-      business_id: bid,
-      user_id: userId,
-      name: input.name,
-      email: input.email,
-      company: input.company ?? "",
-      phone: input.mobile,
-      created_at: created,
-    };
-    s.customers.push(customer);
-  }
-  const secret = staff ? null : token();
+  // Contact information belongs only to this job. A matching email cannot
+  // grant access to any previous order or change its contact details.
+  const customer = {
+    id: randomUUID(),
+    business_id: bid,
+    user_id: null,
+    name: input.name,
+    email: input.email,
+    company: input.company ?? "",
+    phone: input.mobile,
+    created_at: created,
+  };
+  s.customers.push(customer);
+  const secret = token();
   const number = s.jobs.filter((j) => j.request.business_id === bid).length + 1;
   const job: Job = {
-    guestHash: secret ? hash(secret) : null,
-    guestPin: approvalPin ? await passwordHash(approvalPin) : null,
+    guestHash: hash(secret),
     expires: new Date(Date.now() + 7 * 86400000).toISOString(),
     attachments: [],
     versions: [],
@@ -205,10 +160,10 @@ async function submit(s: State, ctx: Context, form: FormData) {
   event(
     s,
     ctx,
-    { job, customer, role: staff ? "owner" : "guest" },
+    { job, customer, role: "guest" },
     "created",
     "Request submitted",
-    ["owner", "customer"],
+    ["owner"],
     "New creative request",
   );
   return {
@@ -237,8 +192,8 @@ export function issueQuote(
     a,
     "quote",
     message,
-    ["customer"],
-    type ? "Invoice issued" : "Quotation sent",
+    [],
+    type ? "Invoice issued" : "Quotation issued",
   );
 }
 
@@ -251,7 +206,7 @@ async function review(
 ) {
   const { job, role, customer } = a;
   const { versions, request: r, approvals } = job;
-  permit(role, r.status, ["guest", "customer"], ["pending"]);
+  permit(role, r.status, ["guest"], ["pending"]);
   const proof = versions[0];
   if (
     !proof ||
@@ -276,12 +231,6 @@ async function review(
     return;
   }
   const statement = z.literal(APPROVAL_STATEMENT).parse(form.get("statement"));
-  if (
-    role === "guest" &&
-    (!job.guestPin ||
-      !(await matches(pin.parse(form.get("pin")), job.guestPin)))
-  )
-    fail("Incorrect approval PIN.", 403);
   const file = s.files.find(
     (f) => f.business_id === r.business_id && f.id === proof.file_id,
   );
@@ -293,7 +242,7 @@ async function review(
     fail("File integrity check failed.", 409);
   approvals.unshift({
     id: randomUUID(),
-    via: role === "guest" ? "pin" : "account",
+    via: "link",
     version_id: proof.id,
     file_id: file.id,
     checksum: file.checksum,
@@ -310,7 +259,7 @@ async function review(
     a,
     "approval",
     "Approved version " + proof.number + " for production",
-    ["owner", "designer", "production", "customer"],
+    ["owner", "designer", "production"],
     "Artwork approved",
     proof.id,
   );
@@ -322,6 +271,7 @@ export async function workflow(
   form: FormData,
 ): Promise<unknown> {
   if (action === "submit") return submit(s, ctx, form);
+  if (action === "redeem") return redeem(s, ctx, form);
   const a = access(
     s,
     ctx,
@@ -340,11 +290,14 @@ export async function workflow(
     fail("Request changed. Refresh before continuing.", 409);
   switch (action) {
     case "wake":
-      fail("Email delivery is unavailable. Keep your original link.");
+      fail(
+        "Email delivery is unavailable. Open your order on the browser you used to claim it.",
+      );
     case "revoke":
       permit(role, r.status, ["owner"]);
       job.guestHash = null;
-      job.guestPin = null;
+      job.guestSessionHash = null;
+      delete job.guestPin;
       event(s, ctx, a, "status", "Private link revoked");
       break;
     case "transition": {
@@ -365,7 +318,7 @@ export async function workflow(
         a,
         ask ? "clarification" : "status",
         message,
-        ["customer", "owner"],
+        ["owner"],
         STATUS_LABELS[target],
       );
       break;
@@ -436,7 +389,7 @@ export async function workflow(
         r.status === "changes"
           ? "New artwork and approval required"
           : "Updated production specifications",
-        ["designer", "customer"],
+        ["designer"],
       );
       break;
     }
@@ -477,7 +430,7 @@ export async function workflow(
         a,
         "artwork",
         "Submitted version " + number + " for review",
-        ["owner", "customer"],
+        ["owner"],
         "Artwork ready for review",
         id,
       );
@@ -488,7 +441,7 @@ export async function workflow(
       await review(s, ctx, a, action, form);
       break;
     case "comment": {
-      permit(role, r.status, ["customer", "designer", "guest", "owner"]);
+      permit(role, r.status, ["designer", "guest", "owner"]);
       if (r.status === "cancelled") fail("Request cancelled.", 409);
       const message = note.parse(form.get("message"));
       if (r.status === "awaiting_info" && role !== "designer")
@@ -499,9 +452,7 @@ export async function workflow(
         a,
         "comment",
         message,
-        role === "guest" || role === "customer"
-          ? ["designer", "owner"]
-          : ["customer"],
+        role === "guest" ? ["designer", "owner"] : [],
         "New comment",
       );
       break;
